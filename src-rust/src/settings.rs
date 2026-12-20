@@ -378,7 +378,7 @@ impl Prefs {
         if self.local_only {
             ensure!(
                 self.vessel == Vessel::Local
-                    && !self.reflex
+                    && (!self.reflex || matches!(crate::decision::mode(), "d1" | "omni"))
                     && self.voice == Speech::Text
                     && !self.embedding
                     && !self.workspace,

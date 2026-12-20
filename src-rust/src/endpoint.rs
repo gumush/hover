@@ -225,6 +225,9 @@ impl<'a> Target<'a> {
                     json!(text)
                 };
                 let mut body = json!({"model":model,"messages":[{"role":"user","content":content}],"max_tokens":1400});
+                if self.local && model.starts_with("qwen/qwen4-") {
+                    body["reasoning_effort"] = json!("none");
+                }
                 if json_mode {
                     body["response_format"] = json!({"type":"json_object"})
                 }

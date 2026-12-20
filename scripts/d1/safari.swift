@@ -16,7 +16,9 @@ func scan(_ el: AXUIElement, _ depth: Int, _ page: Bool) {
   let role = read(el, "AXRole") as? String ?? ""
   var ok = page
   if role == "AXWebArea" {
-    guard let url = read(el, "AXURL") as? URL, url.host == "www.sahibinden.com" else { return }
+    guard let url = read(el, "AXURL") as? URL, url.scheme == "https",
+      url.host == (ProcessInfo.processInfo.environment["HOVER_HOST"] ?? "www.sahibinden.com")
+    else { return }
     print(url.absoluteString, title(el))
     ok = true
   }

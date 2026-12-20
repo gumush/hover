@@ -43,3 +43,20 @@ async fn local_desktop_questions() {
     assert_eq!(pick.model, expected);
     assert_eq!(pick.choice, f.targets[0].id);
 }
+
+#[test]
+#[ignore = "run with HOVER_DECISION_MODE=d1"]
+fn device_only_local_pair() {
+    use reflexdesk::settings::Prefs;
+    assert_eq!(decision::mode(), "d1");
+    let profile: Prefs =
+        serde_json::from_str(include_str!("../../scripts/local-research/settings.json")).unwrap();
+    assert!(profile.local_only && profile.reflex && !profile.pixels);
+    profile.validate().unwrap();
+    let mut invalid = profile.clone();
+    invalid.local_url = "https://example.org/v1".into();
+    assert!(invalid.validate().is_err());
+    let mut cloud = profile;
+    cloud.vessel = reflexdesk::settings::Vessel::Gemini;
+    assert!(cloud.validate().is_err());
+}

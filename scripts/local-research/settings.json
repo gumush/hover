@@ -1,0 +1,15 @@
+{
+  "vessel": "local",
+  "local_only": true,
+  "screen": true,
+  "pixels": false,
+  "thumbnails": false,
+  "reflex": true,
+  "embedding": false,
+  "workspace": false,
+  "voice": "text",
+  "local_protocol": "chat",
+  "local_json": false,
+  "local_url": "http://127.0.0.1:1234/v1",
+  "local_model": "qwen/qwen4-35b-a3b"
+}
