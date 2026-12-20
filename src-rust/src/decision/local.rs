@@ -1,5 +1,6 @@
 use super::*;
 use std::sync::OnceLock;
+pub const OMNI: &str = "LiquidAI/d1-Omni-2B";
 pub const D1: &str = "LiquidAI/d1-2B";
 
 pub fn mode() -> &'static str {
@@ -8,7 +9,11 @@ pub fn mode() -> &'static str {
 }
 pub fn provider(v: &Value) -> &'static str {
     if v["_local_d1"] == true {
-        D1
+        if v["_omni"] == true {
+            OMNI
+        } else {
+            D1
+        }
     } else {
         MODEL
     }
@@ -78,8 +83,14 @@ async fn local(body: &Value, purpose: &'static str) -> Result<Value> {
             .expect("local client")
     });
     let start = std::time::Instant::now();
+    let omni = mode() == "omni";
+    let endpoint = if omni {
+        "http://127.0.0.1:28634/v1/decisions"
+    } else {
+        "http://127.0.0.1:28633/v1/decisions"
+    };
     let raw = http
-        .post("http://127.0.0.1:28633/v1/decisions")
+        .post(endpoint)
         .timeout(Duration::from_secs(5))
         .json(&json!({"state":state(body)?,"questions":body["questions"]}))
         .send()
@@ -87,20 +98,21 @@ async fn local(body: &Value, purpose: &'static str) -> Result<Value> {
         .error_for_status()?
         .json()
         .await?;
-    let v = normalize(body, raw)?;
+    let mut v = normalize(body, raw)?;
+    v["_omni"] = json!(omni);
     crate::trace::record(
         "decision",
         purpose,
         start.elapsed().as_secs_f64() * 1000.,
         usage(&v)?.input,
         0.,
-        D1,
+        provider(&v),
     );
     Ok(v)
 }
 pub async fn send(http: &Client, k: &Keys, purpose: &'static str, body: Value) -> Result<Value> {
     match mode() {
-        "d1" => return local(&body, purpose).await,
+        "d1" | "omni" => return local(&body, purpose).await,
         "hybrid" => {
             let v = local(&body, purpose).await?;
             if confident(&v)

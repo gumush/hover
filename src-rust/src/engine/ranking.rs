@@ -95,8 +95,8 @@ impl Run<'_> {
             model: vote.model.into(),
         };
         self.tick = Some(Instant::now());
-        let judge = if vote.model == decision::D1 {
-            decision::D1
+        let judge = if matches!(vote.model, decision::D1 | decision::OMNI) {
+            vote.model
         } else {
             "Decision 2"
         };

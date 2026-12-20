@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 
 mode = sys.argv[1]
-if mode not in ("d1", "hybrid", "gemini"):
+if mode not in ("d1", "omni", "hybrid", "gemini"):
     raise ValueError("Unexpected mode")
 search = "https://www.sahibinden.com/arama?query_text=mac+studio+128+gb"
 clock = time.perf_counter
@@ -73,7 +73,7 @@ def page(url, number=None):
 
 
 env = {"HOVER_DECISION_MODE": mode, "HOME": os.environ["HOME"]}
-if mode != "d1":
+if mode not in ("d1", "omni"):
     env["GOOGLE_API_KEY"] = os.environ["GEMINI_API_KEY"]
 start = clock()
 wid, idx = safari(

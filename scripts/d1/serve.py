@@ -3,10 +3,15 @@
 import json
 import sys
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
 
 import torch
 from transformers import AutoModel
 
+omni = "audio_encoder_config" in json.loads(
+    (Path(sys.argv[1]) / "config.json").read_text()
+)
+port = 28634 if omni else 28633
 model = (
     AutoModel.from_pretrained(
         sys.argv[1], local_files_only=True, trust_remote_code=True, dtype=torch.bfloat16
@@ -41,4 +46,4 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
 
-HTTPServer(("127.0.0.1", 28633), Handler).serve_forever()
+HTTPServer(("127.0.0.1", port), Handler).serve_forever()

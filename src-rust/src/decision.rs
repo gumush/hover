@@ -1,7 +1,7 @@
 mod local;
 use crate::{model::*, settings::Keys, workflow::PlanningContext};
 use anyhow::{ensure, Context, Result};
-pub use local::{mode, provider, send, D1};
+pub use local::{mode, provider, send, D1, OMNI};
 use reqwest::Client;
 use serde_json::{json, Value};
 use std::{collections::BTreeMap, time::Duration};

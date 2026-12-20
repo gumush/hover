@@ -1,9 +1,13 @@
 use reflexdesk::{decision, model::*, settings::Keys};
 
 #[tokio::test]
-#[ignore = "requires a running loopback d1 server and HOVER_DECISION_MODE=d1"]
+#[ignore = "requires a running loopback d1 server and HOVER_DECISION_MODE=d1 or omni"]
 async fn local_desktop_questions() {
-    assert_eq!(decision::mode(), "d1");
+    let expected = match decision::mode() {
+        "omni" => decision::OMNI,
+        "d1" => decision::D1,
+        _ => panic!("select a local model"),
+    };
     let mut f = Frame {
         window: WindowInfo {
             id: 77,
@@ -36,6 +40,6 @@ async fn local_desktop_questions() {
         .await
         .unwrap();
     let pick = decision::parse(&f, &reply).unwrap();
-    assert_eq!(pick.model, decision::D1);
+    assert_eq!(pick.model, expected);
     assert_eq!(pick.choice, f.targets[0].id);
 }

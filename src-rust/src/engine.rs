@@ -327,7 +327,7 @@ pub struct Session<'a> {
 impl Session<'_> {
     /// Why Decision 2 is not consulted, or `None` when it is.
     pub fn decision_off(&self) -> Option<&'static str> {
-        if decision::mode() == "d1" && self.p.reflex {
+        if matches!(decision::mode(), "d1" | "omni") && self.p.reflex {
             return None;
         }
         if self.p.local_only {
@@ -361,7 +361,7 @@ impl Session<'_> {
         }
     }
     fn record(&self, u: &Usage, model: &str) -> Result<()> {
-        if model == decision::D1 {
+        if matches!(model, decision::D1 | decision::OMNI) {
             return self.store.cost(model, u.input, u.output, 0.);
         }
         self.store.cost(
