@@ -327,6 +327,9 @@ pub struct Session<'a> {
 impl Session<'_> {
     /// Why Decision 2 is not consulted, or `None` when it is.
     pub fn decision_off(&self) -> Option<&'static str> {
+        if decision::mode() == "d1" && self.p.reflex {
+            return None;
+        }
         if self.p.local_only {
             Some("Device only keeps cloud services off")
         } else if !self.p.reflex {
@@ -357,7 +360,10 @@ impl Session<'_> {
             }
         }
     }
-    fn record(&self, u: &Usage) -> Result<()> {
+    fn record(&self, u: &Usage, model: &str) -> Result<()> {
+        if model == decision::D1 {
+            return self.store.cost(model, u.input, u.output, 0.);
+        }
         self.store.cost(
             decision::MODEL,
             u.input,
@@ -1053,7 +1059,7 @@ impl Brain for Network {
             crate::trace::fallback("intent", "malformed reply");
             return None;
         };
-        let _ = c.record(&usage);
+        let _ = c.record(&usage, decision::provider(&reply));
         Some(understand(&intent, confidence, plan, goal))
     }
     async fn next_target(
@@ -1088,7 +1094,7 @@ impl Brain for Network {
             crate::trace::fallback("suggest", "malformed reply");
             return Ok(None);
         };
-        c.record(&pick.usage)?;
+        c.record(&pick.usage, &pick.model)?;
         ensure!(
             pick.injection < 0.45,
             "Untrusted screen instructions detected. No input sent."
@@ -1143,7 +1149,7 @@ impl Brain for Network {
         match response {
             Ok(Ok(response)) => {
                 if let Ok((lane, plan, usage)) = decision::task_route(goal, &response) {
-                    c.record(&usage)?;
+                    c.record(&usage, decision::provider(&response))?;
                     return Ok((lane, plan));
                 }
                 crate::trace::fallback("route", "malformed reply");
@@ -1178,7 +1184,7 @@ impl Brain for Network {
             // A routing outage must not fail the request. Use the keyword lane.
             if let Ok(reply) = decision::send(c.http, c.k, "route", request).await {
                 if let Ok((lane, plan, u)) = decision::task_route(goal, &reply) {
-                    c.record(&u)?;
+                    c.record(&u, decision::provider(&reply))?;
                     return Ok((lane, plan));
                 }
                 crate::trace::fallback("route", "malformed reply");
@@ -1239,7 +1245,7 @@ impl Brain for Network {
         };
         match answer {
             Ok(p) => {
-                c.record(&p.usage)?;
+                c.record(&p.usage, &p.model)?;
                 Ok(p)
             }
             Err(_) => {

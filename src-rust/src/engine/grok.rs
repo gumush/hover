@@ -278,9 +278,9 @@ impl Run<'_> {
             return Ok(());
         };
         let (choice, confidence, usage) = decision::progress_answer(&value)?;
-        c.record(&usage)?;
+        c.record(&usage, decision::provider(&value))?;
         let pick = Pick {
-            model: decision::MODEL.into(),
+            model: decision::provider(&value).into(),
             confidence,
             usage,
             ..agent::window_pick(&choice)

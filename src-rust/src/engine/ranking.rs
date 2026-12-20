@@ -7,6 +7,7 @@ pub(super) struct Vote {
     confidence: f64,
     elapsed: f64,
     usage: Usage,
+    model: &'static str,
 }
 pub(super) async fn choose(
     c: &Session<'_>,
@@ -38,12 +39,13 @@ pub(super) async fn choose(
         crate::trace::fallback("rank", "malformed reply");
         return Ok(None);
     };
-    c.record(&usage)?;
+    c.record(&usage, decision::provider(&answer))?;
     if options.get(&key).is_none() {
         crate::trace::fallback("rank", "unknown choice");
         return Ok(None);
     }
     Ok(Some(Vote {
+        model: decision::provider(&answer),
         key,
         confidence,
         usage,
@@ -90,13 +92,18 @@ impl Run<'_> {
             previous: 1.,
             clarity: 1.,
             usage: vote.usage.clone(),
-            model: decision::MODEL.into(),
+            model: vote.model.into(),
         };
         self.tick = Some(Instant::now());
-        self.via = if source == "Firecrawl" {
-            "Firecrawl + Decision 2".to_string()
+        let judge = if vote.model == decision::D1 {
+            decision::D1
         } else {
-            format!("Decision 2 · {source}")
+            "Decision 2"
+        };
+        self.via = if source == "Firecrawl" {
+            format!("Firecrawl + {judge}")
+        } else {
+            format!("{judge} · {source}")
         };
         self.log("observed", label, note, Some(&frame), Some(&pick), None)
     }

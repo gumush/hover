@@ -1,5 +1,7 @@
+mod local;
 use crate::{model::*, settings::Keys, workflow::PlanningContext};
 use anyhow::{ensure, Context, Result};
+pub use local::{mode, provider, send, D1};
 use reqwest::Client;
 use serde_json::{json, Value};
 use std::{collections::BTreeMap, time::Duration};
@@ -264,7 +266,7 @@ pub fn progress_answer(v: &Value) -> Result<(String, f64, Usage)> {
 }
 /// The single door to Decision 2. Every call is timed and traced here, so
 /// the per-request record cannot miss one.
-pub async fn send(http: &Client, k: &Keys, purpose: &'static str, body: Value) -> Result<Value> {
+async fn gemini(http: &Client, k: &Keys, purpose: &'static str, body: Value) -> Result<Value> {
     let key = k.need("google")?;
     let start = std::time::Instant::now();
     let ms = || start.elapsed().as_secs_f64() * 1000.;
@@ -393,7 +395,7 @@ pub fn parse(f: &Frame, v: &Value) -> Result<Pick> {
         previous: noul(&a["prev_step_succeeded"])?,
         clarity: score["score"].as_f64().context("No rubric score")?,
         usage: usage(v)?,
-        model: MODEL.into(),
+        model: provider(v).into(),
     };
     p.valid(f)?;
     Ok(p)
